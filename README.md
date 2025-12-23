@@ -1,75 +1,54 @@
-# FastAPI Microservices: ToDo & Short URL
+# Итоговая домашняя работа по дисциплине "Разработка информационных систем"
 
-Два независимых FastAPI‑сервиса с хранением данных в SQLite и сборкой в Docker. Структура:
+## Как запускать сервисы в Docker
 
-- `todo_app/` — CRUD для задач.
-- `shorturl_app/` — сокращатель ссылок с редиректом и статистикой.
-
-Оба сервиса имеют авто‑документацию Swagger по адресу `/docs` и используют том `./data` для файла базы данных `app.db`.
-
-## Локальный запуск (без Docker)
-
-Требования: Python 3.11+, `pip`.
-
+### Собираем образы
 ```bash
-cd todo_app
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-# в другом терминале для shorturl
-cd ../shorturl_app
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8001
+docker build -t <dockerhub_user>/todo-service:latest todo_app/
+docker build -t <dockerhub_user>/shorturl-service:latest shorturl_app/
 ```
 
-Проверка:
-- ToDo: `POST http://localhost:8000/items`, `GET http://localhost:8000/items`, `/docs`.
-- Short URL: `POST http://localhost:8001/shorten`, `GET http://localhost:8001/{short_id}` (редирект), `GET http://localhost:8001/stats/{short_id}`, `/docs`.
-
-## Сборка и запуск в Docker
-
-Создайте тома для долговременного хранения SQLite:
+### Создаем тома
 ```bash
 docker volume create todo_data
 docker volume create shorturl_data
 ```
 
-Сборка образов:
+### Запускаем контейнеры образов с монтированием томов
 ```bash
-docker build -t <dockerhub_login>/todo-service:latest todo_app/
-docker build -t <dockerhub_login>/shorturl-service:latest shorturl_app/
+docker run -d \
+  --name todo_svc \
+  -p 8000:80 \
+  -v todo_data:/app/data \
+  <dockerhub_user>/todo-service:latest
+
+docker run -d \
+  --name shorturl_svc \
+  -p 8001:80 \
+  -v shorturl_data:/app/data \
+  <dockerhub_user>/shorturl-service:latest
 ```
 
-Запуск:
+### Проверка доступов к сервисам
+* todo_app — 127.0.0.1:8000/docs
+* shorturl_app — 127.0.0.1:8001/docs
+
+## Как запускать сервисы нативно (на примере todo_app)
+
+### Создаем и активируем venv
 ```bash
-docker run -d -p 8000:80 -v todo_data:/app/data <dockerhub_login>/todo-service:latest
-docker run -d -p 8001:80 -v shorturl_data:/app/data <dockerhub_login>/shorturl-service:latest
+cd todo_app && python -m venv .venv && source ./venv/bin/activate
 ```
 
-Проверка — те же эндпоинты, что и в локальном запуске.
-
-## Публикация в Docker Hub
-
+### Устанавливаем зависимости
 ```bash
-docker login
-docker push <dockerhub_login>/todo-service:latest
-docker push <dockerhub_login>/shorturl-service:latest
+pip install -r requirements.txt
 ```
 
-## GitHub
+### Запускаем
+```bash
+uvicorn main:app --reload --port 8000
+```
 
-1. Инициализируйте репозиторий в корне (`FinalWork`), добавьте файлы.
-2. Создайте публичный репозиторий на GitHub (например, `my-fastapi-project`).
-3. Добавьте remote и запушьте: `git remote add origin <repo-url>` и `git push -u origin main`.
-
-## Мини‑чеклист
-
-- [x] Два FastAPI‑сервиса: ToDo и Short URL.
-- [x] SQLite с авто‑созданием таблиц.
-- [x] Dockerfile для каждого сервиса, том `/app/data`.
-- [x] Проверка через `/docs` и curl/postman.
-- [ ] Опубликовать репозиторий на GitHub.
-- [ ] Собрать и запушить образы на Docker Hub.
-
-
+## Образы размещены здесь:
+https://hub.docker.com/u/vasilinich17
